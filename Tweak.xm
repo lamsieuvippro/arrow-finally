@@ -233,7 +233,7 @@ static CAShapeLayer *ArrowOutlineLayer(PUIDPointerShapeView *view) {
     if (!layer) {
         layer = [CAShapeLayer layer];
         layer.name = @"ArrowFinally.outline";
-        layer.fillColor = UIColor.clearColor.CGColor;
+        layer.fillColor = CURSOR_FILL_COLOR.CGColor;     // draw the blue fill ourselves
         layer.strokeColor = UIColor.blackColor.CGColor;  // black outline
         layer.lineJoin = kCALineJoinRound;               // rounded corners
         layer.lineCap = kCALineCapRound;
