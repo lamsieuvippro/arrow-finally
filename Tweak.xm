@@ -61,6 +61,13 @@ updateHandlerCollection:(id)updateHandlerCollection
 static const NSInteger PSPointerShapeTypeSystem = 1;
 static const CGFloat ArrowBaseScale = 1.40;
 
+// ---- Custom look -----------------------------------------------------------
+// The cursor is a rounded arrow: WHITE fill with a BLACK outline.
+// Tweak these values to taste.
+static const CGFloat CursorShapeFactor = 0.40;   // overall size of the shape
+static const CGFloat CursorOutlineFactor = 1.20; // outline thickness
+// ---------------------------------------------------------------------------
+
 static void *ArrowActiveKey = &ArrowActiveKey;
 static void *ArrowScaleKey = &ArrowScaleKey;
 static void *ArrowOutlineLayerKey = &ArrowOutlineLayerKey;
@@ -140,19 +147,46 @@ static UIInterfaceOrientation InterfaceOrientationForView(
         : ArrowFallbackInterfaceOrientation;
 }
 
+// Cursor geometry is drawn on a 48x48 grid (tip at the top-left). The point
+// (5, 5) is the click hotspot, so every point is shifted by it; (0, 0) in the
+// resulting path is the hotspot, exactly like the original tweak expects.
+static const CGFloat CursorHotspotX = 5.0;
+static const CGFloat CursorHotspotY = 5.0;
+
+static inline CGPoint CursorPoint(CGFloat x, CGFloat y, CGFloat scale) {
+    return CGPointMake((x - CursorHotspotX) * CursorShapeFactor * scale,
+                       (y - CursorHotspotY) * CursorShapeFactor * scale);
+}
+
+static void CursorLine(CGMutablePathRef path, CGFloat x, CGFloat y,
+                       CGFloat scale) {
+    CGPoint p = CursorPoint(x, y, scale);
+    CGPathAddLineToPoint(path, NULL, p.x, p.y);
+}
+
+static void CursorQuad(CGMutablePathRef path, CGFloat cx, CGFloat cy,
+                       CGFloat x, CGFloat y, CGFloat scale) {
+    CGPoint c = CursorPoint(cx, cy, scale);
+    CGPoint p = CursorPoint(x, y, scale);
+    CGPathAddQuadCurveToPoint(path, NULL, c.x, c.y, p.x, p.y);
+}
+
 static CGPathRef CreateArrowCursorPath(
     CGFloat scale, UIInterfaceOrientation orientation) {
     CGMutablePathRef path = CGPathCreateMutable();
 
-    // Geometry traced from macOS's NSCursor.arrow. (0, 0) remains the click
-    // hotspot while both the fill and outline scale from that same point.
-    CGPathMoveToPoint(path, NULL, 0.0, 0.0);
-    CGPathAddLineToPoint(path, NULL, 0.0 * scale, 16.1 * scale);
-    CGPathAddLineToPoint(path, NULL, 3.5 * scale, 12.7 * scale);
-    CGPathAddLineToPoint(path, NULL, 5.4 * scale, 18.5 * scale);
-    CGPathAddLineToPoint(path, NULL, 8.9 * scale, 17.1 * scale);
-    CGPathAddLineToPoint(path, NULL, 6.8 * scale, 11.7 * scale);
-    CGPathAddLineToPoint(path, NULL, 11.6 * scale, 11.7 * scale);
+    // Rounded cursor: tip top-left, rounded corners, concave notch on the
+    // lower edge.
+    CGPoint start = CursorPoint(9.0, 4.5, scale);
+    CGPathMoveToPoint(path, NULL, start.x, start.y);
+    CursorLine(path, 41.5, 17.0, scale);
+    CursorQuad(path, 45.5, 18.8, 41.5, 22.3, scale);  // right corner
+    CursorLine(path, 29.0, 26.2, scale);
+    CursorQuad(path, 25.0, 27.2, 23.6, 31.5, scale);  // notch
+    CursorLine(path, 17.8, 42.3, scale);
+    CursorQuad(path, 15.5, 46.5, 12.6, 42.3, scale);  // bottom corner
+    CursorLine(path, 4.4, 9.0, scale);
+    CursorQuad(path, 3.0, 4.0, 9.0, 4.5, scale);      // tip corner
     CGPathCloseSubpath(path);
 
     CGFloat angle = ArrowRotationForInterfaceOrientation(orientation);
@@ -198,10 +232,9 @@ static CAShapeLayer *ArrowOutlineLayer(PUIDPointerShapeView *view) {
         layer = [CAShapeLayer layer];
         layer.name = @"ArrowFinally.outline";
         layer.fillColor = UIColor.clearColor.CGColor;
-        layer.strokeColor = UIColor.whiteColor.CGColor;
-        layer.lineJoin = kCALineJoinMiter;
-        layer.lineCap = kCALineCapSquare;
-        layer.miterLimit = 8.0;
+        layer.strokeColor = UIColor.blackColor.CGColor;  // black outline
+        layer.lineJoin = kCALineJoinRound;               // rounded corners
+        layer.lineCap = kCALineCapRound;
         layer.zPosition = 1000.0;
         [view.layer addSublayer:layer];
         objc_setAssociatedObject(view, ArrowOutlineLayerKey, layer,
@@ -224,7 +257,7 @@ static void UpdateArrowOutline(PUIDPointerShapeView *view) {
         scale, InterfaceOrientationForView(view));
     layer.frame = view.bounds;
     layer.path = path;
-    layer.lineWidth = MAX(1.25, scale);
+    layer.lineWidth = MAX(1.5, scale * CursorOutlineFactor);
     CGPathRelease(path);
 
     // Internal pointer layers can be reordered during morph animations.
@@ -367,7 +400,7 @@ static void StartObservingInterfaceOrientation(void) {
                                      @(renderedOrientation),
                                      OBJC_ASSOCIATION_RETAIN_NONATOMIC);
             %orig(replacement, animated, completion);
-            self.shapeMaterialReplacementColor = UIColor.blackColor;
+            self.shapeMaterialReplacementColor = UIColor.whiteColor;  // white fill
             UpdateArrowOutline(self);
             return;
         }
