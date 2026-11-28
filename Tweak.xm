@@ -66,6 +66,9 @@ static const CGFloat ArrowBaseScale = 1.40;
 // Tweak these values to taste.
 static const CGFloat CursorShapeFactor = 0.40;   // overall size of the shape
 static const CGFloat CursorOutlineFactor = 1.20; // outline thickness
+// Fill color, drawn by this tweak itself (not by iPadOS's pointer material,
+// which makes light colors look see-through).
+#define CURSOR_FILL_COLOR [UIColor whiteColor]
 // ---------------------------------------------------------------------------
 
 static void *ArrowActiveKey = &ArrowActiveKey;
@@ -231,7 +234,8 @@ static CAShapeLayer *ArrowOutlineLayer(PUIDPointerShapeView *view) {
     if (!layer) {
         layer = [CAShapeLayer layer];
         layer.name = @"ArrowFinally.outline";
-        layer.fillColor = UIColor.clearColor.CGColor;
+        layer.fillColor = CURSOR_FILL_COLOR.CGColor;     // opaque fill drawn on top
+        layer.opacity = 1.0;
         layer.strokeColor = UIColor.blackColor.CGColor;  // black outline
         layer.lineJoin = kCALineJoinRound;               // rounded corners
         layer.lineCap = kCALineCapRound;
