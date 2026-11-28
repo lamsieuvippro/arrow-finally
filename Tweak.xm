@@ -62,10 +62,12 @@ static const NSInteger PSPointerShapeTypeSystem = 1;
 static const CGFloat ArrowBaseScale = 1.40;
 
 // ---- Custom look -----------------------------------------------------------
-// The cursor is a rounded arrow: WHITE fill with a BLACK outline.
+// The cursor is a rounded arrow: BLUE fill with a BLACK outline.
 // Tweak these values to taste.
 static const CGFloat CursorShapeFactor = 0.40;   // overall size of the shape
 static const CGFloat CursorOutlineFactor = 1.20; // outline thickness
+// Fill color (sea blue). Change the 3 numbers (red, green, blue: 0.0 - 1.0).
+#define CURSOR_FILL_COLOR [UIColor colorWithRed:0.0 green:0.55 blue:0.90 alpha:1.0]
 // ---------------------------------------------------------------------------
 
 static void *ArrowActiveKey = &ArrowActiveKey;
@@ -400,7 +402,7 @@ static void StartObservingInterfaceOrientation(void) {
                                      @(renderedOrientation),
                                      OBJC_ASSOCIATION_RETAIN_NONATOMIC);
             %orig(replacement, animated, completion);
-            self.shapeMaterialReplacementColor = UIColor.whiteColor;  // white fill
+            self.shapeMaterialReplacementColor = CURSOR_FILL_COLOR;  // blue fill
             UpdateArrowOutline(self);
             return;
         }
